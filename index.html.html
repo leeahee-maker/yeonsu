@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>선생님의 하루 루틴 - 중학교 교사 맞춤형 체크리스트</title>
+
+  <!-- 한글 가독성을 위한 Pretendard & Noto Sans KR 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            sage: {
+              50: '#f4f7f5',
+              100: '#e3ebe6',
+              200: '#c7d7cd',
+              500: '#4d7c64',
+              600: '#3b634f',
+              700: '#2f5040',
+            }
+          },
+          keyframes: {
+            fadeUp: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0.82' },
+            }
+          },
+          animation: {
+            fadeUp: 'fadeUp 0.25s ease-out forwards',
+            pulseSoft: 'pulseSoft 2.5s ease-in-out infinite',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 모바일 터치 하이라이트 제거 및 부드러운 스크롤 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      word-break: keep-all;
+    }
+  </style>
+</head>
+<body class="bg-[#F6F8F7] dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300 antialiased selection:bg-emerald-600 selection:text-white">
+
+  <!-- 100% 달성 축하 컨페티 캔버스 -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 w-full h-full hidden"></canvas>
+
+  <!-- 하단 토스트 알림 영역 -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[90%] max-w-sm pointer-events-none"></div>
+
+  <!-- 메인 모바일 퍼스트 컨테이너 -->
+  <div class="max-w-md mx-auto px-4 pt-5 pb-14 flex flex-col gap-5">
+
+    <!-- 1. 상단 헤더: 날짜, 주간 회고 바로가기, 테마 토글 -->
+    <header class="flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-2xl bg-emerald-600 text-white text-base shadow-sm shadow-emerald-600/20">🌿</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">선생님의 하루 루틴</h1>
+        </div>
+        <p id="today-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">날짜 불러오는 중...</p>
+      </div>
+
+      <!-- 우측 액션 버튼 (엄지손가락으로 누르기 편한 크기) -->
+      <div class="flex items-center gap-1.5">
+        <!-- 주간 회고 열기 버튼 -->
+        <button id="btn-open-reflection" type="button"
+          class="flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold shadow-sm active:scale-95 transition-all">
+          <span>🌙</span>
+          <span>주간 회고</span>
+        </button>
+
+        <!-- 다크/라이트 모드 전환 버튼 -->
+        <button id="btn-theme-toggle" type="button" aria-label="화면 테마 전환"
+          class="p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-600 dark:text-slate-300 shadow-sm active:scale-95 transition-all">
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 아침 리마인더 & 오늘의 다짐 카드 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-emerald-100 dark:border-slate-800 shadow-sm">
+      <!-- 오전(06:00~10:00) 자동 활성화 강조 배너 -->
+      <div id="morning-banner" class="hidden mb-3.5 p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 animate-fadeUp">
+        <div class="flex items-start gap-2.5">
+          <span class="text-lg leading-none mt-0.5">☀️</span>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-800 dark:text-amber-300">아침 등교·조회 전 핵심 리마인더</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/70 dark:bg-amber-900/70 text-amber-900 dark:text-amber-200">오전 집중</span>
+            </div>
+            <p class="text-xs text-amber-900/90 dark:text-amber-200/90 mt-1 leading-relaxed">
+              출결 현황 · 오늘 전달사항 · 1교시 수업 자료와 따뜻한 물 한 잔을 먼저 챙겨보세요!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 오늘의 교사 다짐 문구 -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1">
+          <span class="inline-block text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full mb-1.5">
+            오늘의 다짐
+          </span>
+          <p id="daily-quote" class="text-sm sm:text-[15px] font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+            "오늘도 아이들과 눈 맞추며 차분하게 시작해 볼까요?"
+          </p>
+        </div>
+        <button id="btn-refresh-quote" type="button" title="다른 다짐 문구 보기"
+          class="p-2 rounded-xl text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors active:rotate-180 duration-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 일요일 저녁 자동 활성화 '한 주 돌아보기' 추천 배너 카드 -->
+    <section id="sunday-reflection-card" class="hidden bg-gradient-to-br from-indigo-50 via-purple-50/70 to-amber-50/60 dark:from-indigo-950/60 dark:via-slate-900 dark:to-amber-950/30 rounded-3xl p-5 border border-indigo-200/80 dark:border-indigo-800/60 shadow-sm animate-fadeUp">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-white/80 dark:bg-indigo-900/60 px-2.5 py-0.5 rounded-full mb-2">
+            🌙 일요일 저녁 회고 시간
+          </span>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">이번 한 주, 선생님 정말 애쓰셨어요</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+            잠시 숨을 고르며 이번 주 뿌듯했던 순간과 다음 주의 여유를 기록해 보세요.
+          </p>
+        </div>
+      </div>
+      <button id="btn-sunday-write" type="button"
+        class="mt-3.5 w-full py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-500/20 active:scale-[0.99] transition-all">
+        한 주 돌아보기 작성하기 →
+      </button>
+    </section>
+
+    <!-- 4. 오늘의 실시간 달성률 요약 카드 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400">오늘의 루틴 달성률</span>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="today-percent" class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">0%</span>
+            <span id="today-count" class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">0 / 4 완료</span>
+          </div>
+        </div>
+
+        <!-- 연속 달성 배지 -->
+        <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/50">
+          <span class="text-lg leading-none">🔥</span>
+          <div>
+            <div class="text-[10px] font-semibold text-emerald-700/80 dark:text-emerald-400/80">연속 실천</div>
+            <div id="streak-count" class="text-sm font-extrabold text-emerald-800 dark:text-emerald-300">0일째</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 프로그레스 바 -->
+      <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div id="today-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+      </div>
+
+      <p id="today-encouragement" class="text-xs text-slate-500 dark:text-slate-400 mt-3 font-medium">
+        바쁜 교직 생활 속 나를 지키는 작은 루틴부터 체크해 보세요.
+      </p>
+    </section>
+
+    <!-- 5. 교사 맞춤형 루틴 체크리스트 영역 -->
+    <section class="flex flex-col gap-3" aria-label="오늘의 루틴 목록">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">오늘의 체크리스트</h2>
+          <button id="btn-toggle-reorder" type="button"
+            class="text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700 transition-colors">
+            순서 변경
+          </button>
+        </div>
+
+        <button id="btn-add-routine" type="button"
+          class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm active:scale-95 transition-all">
+          <span>+ 루틴 추가</span>
+        </button>
+      </div>
+
+      <!-- 루틴 카드 리스트 렌더링 영역 -->
+      <div id="routine-list" class="flex flex-col gap-2.5"></div>
+    </section>
+
+    <!-- 6. 최근 7일 달성 현황 & 주간 평균 달성률 -->
+    <section class="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">최근 7일 기록</h2>
+          <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">매일의 작은 실천이 모여 한 주를 만듭니다</p>
+        </div>
+        <div class="text-right">
+          <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 block">7일 평균 달성률</span>
+          <span id="weekly-avg-percent" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0%</span>
+        </div>
+      </div>
+
+      <!-- 7일 요일별 달성 원형 그래프 -->
+      <div id="weekly-chart" class="grid grid-cols-7 gap-1.5 text-center"></div>
+    </section>
+
+    <!-- 개인정보 보호 안내 푸터 -->
+    <footer class="text-center text-[11px] text-slate-400 dark:text-slate-500 pt-1 leading-relaxed">
+      🔒 별도의 로그인이나 서버 전송 없이<br />선생님의 스마트폰 브라우저에만 안전하게 저장됩니다.
+    </footer>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 모달 1: 루틴 추가 / 수정 / 삭제 모달                                     -->
+  <!-- ======================================================================= -->
+  <div id="routine-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl animate-fadeUp max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-lg font-bold text-slate-900 dark:text-white">루틴 수정하기</h3>
+        <button id="btn-close-routine-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="routine-form" class="flex flex-col gap-4">
+        <input type="hidden" id="form-routine-id" />
+
+        <!-- 아이콘 선택 -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">대표 아이콘 선택</label>
+          <div id="emoji-grid" class="grid grid-cols-7 gap-1.5"></div>
+          <input type="hidden" id="form-routine-emoji" value="📋" />
+        </div>
+
+        <!-- 루틴 이름 -->
+        <div>
+          <label for="form-routine-title" class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">루틴 이름</label>
+          <input type="text" id="form-routine-title" maxlength="35" required placeholder="예: 조례·수업 전 오늘 전달사항 1분 점검"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <!-- 간단한 메모(목표) -->
+        <div>
+          <label for="form-routine-memo" class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">간단한 메모 (목표)</label>
+          <input type="text" id="form-routine-memo" maxlength="50" placeholder="예: 출결 및 학급 공지사항 차분히 확인하기"
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <!-- 삭제 확인 영역 (수정 모드일 때만 표시) -->
+        <div id="delete-section" class="hidden pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" id="btn-ask-delete"
+            class="w-full py-2.5 px-4 rounded-2xl text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-950/70 transition-colors">
+            이 루틴 삭제하기
+          </button>
+          <div id="confirm-delete-box" class="hidden mt-2 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-center">
+            <p class="text-xs font-semibold text-rose-800 dark:text-rose-200 mb-2">정말 이 루틴을 삭제할까요?</p>
+            <div class="flex gap-2">
+              <button type="button" id="btn-cancel-delete" class="flex-1 py-2 rounded-xl bg-white dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">취소</button>
+              <button type="button" id="btn-confirm-delete" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">삭제 확인</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 저장 / 취소 버튼 -->
+        <div class="flex items-center gap-2.5 pt-1">
+          <button type="button" id="btn-cancel-routine-modal"
+            class="flex-1 py-3.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-sm font-bold">
+            취소
+          </button>
+          <button type="submit"
+            class="flex-1 py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all">
+            저장하기
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 모달 2: 일요일 저녁 '한 주 돌아보기' 주간 회고 모달                     -->
+  <!-- ======================================================================= -->
+  <div id="reflection-modal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl animate-fadeUp max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">일요일 저녁 주간 회고</span>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">한 주 돌아보기 🌙</h3>
+        </div>
+        <button id="btn-close-reflection" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 탭 전환: 이번 주 작성 / 지난 회고 모아보기 -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-4">
+        <button type="button" id="tab-write-reflection"
+          class="py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all">
+          이번 주 기록하기
+        </button>
+        <button type="button" id="tab-history-reflection"
+          class="py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all">
+          지난 회고 보기 (<span id="reflection-archive-count">0</span>)
+        </button>
+      </div>
+
+      <!-- 탭 1: 이번 주 회고 작성 폼 -->
+      <form id="reflection-form" class="flex flex-col gap-4">
+        <div class="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between">
+          <span id="reflection-week-label" class="text-xs font-bold text-indigo-800 dark:text-indigo-300">이번 주 회고</span>
+          <span id="reflection-week-rate" class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">주간 달성률 0%</span>
+        </div>
+
+        <div>
+          <label for="reflection-q1" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 leading-relaxed">
+            1. 이번 주 수업이나 학생들과의 시간 중 가장 뿌듯했던 순간은?
+          </label>
+          <textarea id="reflection-q1" rows="3" maxlength="300" placeholder="예: 수업 시간에 조용하던 아이가 먼저 질문해 주었을 때 참 고마웠다."
+            class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        </div>
+
+        <div>
+          <label for="reflection-q2" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 leading-relaxed">
+            2. 다음 주에 조금 더 마음을 비우거나 여유를 갖고 싶은 부분은?
+          </label>
+          <textarea id="reflection-q2" rows="3" maxlength="300" placeholder="예: 모든 일을 완벽히 하려 애쓰기보다 퇴근 후엔 학교 일을 잠시 내려놓기."
+            class="w-full px-3.5 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-500/20 active:scale-[0.98] transition-all">
+          이번 주 회고 저장하기
+        </button>
+      </form>
+
+      <!-- 탭 2: 지난 회고 모아보기 리스트 -->
+      <div id="reflection-archive-list" class="hidden flex-col gap-3 max-h-[55vh] overflow-y-auto pr-0.5"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- 앱 로직 (Vanilla JS)                                                    -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // 1. 스토리지 키 및 기본 데이터 (개인정보 미수집, 로컬 전용)
+      // -----------------------------------------------------------------------
+      const KEYS = {
+        ROUTINES: 'teacher_routine_items_v1',
+        HISTORY: 'teacher_routine_history_v1',
+        REFLECTIONS: 'teacher_routine_reflections_v1',
+        THEME: 'teacher_routine_theme_v1'
+      };
+
+      // 메모리 폴백 (샌드박스 환경에서 localStorage 제한 시 대비)
+      const memoryFallback = {};
+
+      // 중학교 교사 맞춤형 기본 루틴 4가지
+      const DEFAULT_ROUTINES = [
+        {
+          id: 'r_1',
+          emoji: '📋',
+          title: '조례·수업 전 오늘 전달사항 1분 점검',
+          memo: '출결 현황 및 학급 공지사항 차분히 확인하기'
+        },
+        {
+          id: 'r_2',
+          emoji: '💧',
+          title: '점심시간 물 마시기 & 5분 환기',
+          memo: '목 보호를 위한 수분 섭취와 교실 공기 순환'
+        },
+        {
+          id: 'r_3',
+          emoji: '🗂️',
+          title: '퇴근 전 교무실 책상 정리 및 내일 수업 준비',
+          memo: '깔끔한 책상으로 내일 아침 여유 확보하기'
+        },
+        {
+          id: 'r_4',
+          emoji: '🌿',
+          title: '하루 한 줄 감사한 일 떠올리기',
+          memo: '오늘 아이들과의 소소한 웃음이나 보람 기억하기'
+        }
+      ];
+
+      // 아침 다짐 문구 모음
+      const TEACHER_QUOTES = [
+        '"오늘도 아이들과 눈 맞추며 차분하게 시작해 볼까요?"',
+        '"완벽한 수업보다 따뜻한 눈맞춤 하나가 아이들의 하루를 바꿉니다."',
+        '"선생님의 마음이 편안해야 교실의 공기도 부드러워집니다."',
+        '"오늘 하루, 할 수 있는 만큼만 정성껏 하고 나머지는 내려놓아도 괜찮아요."',
+        '"질풍노도의 중학생들 곁을 지키는 선생님은 이미 충분히 훌륭합니다."',
+        '"바쁜 일정 속에서도 물 한 잔 마실 틈은 꼭 챙기는 하루 되세요."'
+      ];
+
+      // 선택 가능한 아이콘 프리셋
+      const EMOJI_PRESETS = [
+        '📋', '💧', '🗂️', '🌿', '☕', '📖', '🧘',
+        '🏫', '✏️', '🍎', '🚶', '🎧', '☀️', '💛'
+      ];
+
+      const DAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
+
+      // 앱 전역 상태
+      const state = {
+        routines: [],
+        history: {},      // { 'YYYY-MM-DD': { 'r_1': true, ... } }
+        reflections: [],  // [{ weekKey, weekLabel, rate, q1, q2, updatedAt }]
+        todayKey: '',
+        weekKey: '',
+        quoteIndex: 0,
+        reorderMode: false
+      };
+
+      // -----------------------------------------------------------------------
+      // 2. 유틸리티 함수 (날짜, 안전 스토리지, 토스트)
+      // -----------------------------------------------------------------------
+      function getDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function formatKoreanDate(date) {
+        return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일 (${DAY_LABELS[date.getDay()]})`;
+      }
+
+      // 해당 날짜가 속한 주(월~일)의 고유 키 및 라벨 생성
+      function getWeekInfo(date) {
+        const d = new Date(date);
+        const day = d.getDay(); // 0(일) ~ 6(토)
+        const diffToMonday = day === 0 ? -6 : 1 - day;
+        const monday = new Date(d);
+        monday.setDate(d.getDate() + diffToMonday);
+
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        const weekKey = getDateKey(monday);
+        const weekLabel = `${monday.getMonth() + 1}월 ${monday.getDate()}일 ~ ${sunday.getMonth() + 1}월 ${sunday.getDate()}일 주간`;
+        return { weekKey, weekLabel };
+      }
+
+      function loadStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return memoryFallback[key] !== undefined ? memoryFallback[key] : fallback;
+        }
+      }
+
+      function saveStorage(key, value) {
+        memoryFallback[key] = value;
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // 프라이빗 모드/샌드박스 제한 시 조용히 메모리 폴백 유지
+        }
+      }
+
+      function showToast(msg, type = 'default') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const el = document.createElement('div');
+        const style = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+          ? 'bg-rose-600 text-white'
+          : 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900';
+
+        el.className = `${style} px-4 py-3 rounded-2xl text-xs sm:text-sm font-bold shadow-lg text-center animate-fadeUp transition-opacity duration-300`;
+        el.textContent = msg;
+        container.appendChild(el);
+
+        setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.remove(), 300);
+        }, 2200);
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. 달성률 및 통계 계산
+      // -----------------------------------------------------------------------
+      function getDayCompletion(dateKey) {
+        const total = state.routines.length;
+        if (total === 0) return { done: 0, total: 0, rate: 0 };
+
+        const record = state.history[dateKey] || {};
+        let done = 0;
+        state.routines.forEach((r) => {
+          if (record[r.id]) done++;
+        });
+        const rate = Math.round((done / total) * 100);
+        return { done, total, rate };
+      }
+
+      function calculateStreak() {
+        if (state.routines.length === 0) return 0;
+        let streak = 0;
+        const cursor = new Date();
+        const todayStats = getDayCompletion(state.todayKey);
+
+        if (todayStats.rate < 100) {
+          cursor.setDate(cursor.getDate() - 1);
+        }
+
+        for (let i = 0; i < 365; i++) {
+          const key = getDateKey(cursor);
+          const stats = getDayCompletion(key);
+          if (stats.total > 0 && stats.rate === 100) {
+            streak++;
+            cursor.setDate(cursor.getDate() - 1);
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function calculateWeeklyAverage() {
+        const today = new Date();
+        let sumRate = 0;
+        for (let offset = 6; offset >= 0; offset--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - offset);
+          sumRate += getDayCompletion(getDateKey(d)).rate;
+        }
+        return Math.round(sumRate / 7);
+      }
+
+      // -----------------------------------------------------------------------
+      // 4. 시간대별 조건 (아침 6~10시 배너 & 일요일 저녁 17시 이후 회고 카드)
+      // -----------------------------------------------------------------------
+      function updateTimeContextBanners() {
+        const now = new Date();
+        const hour = now.getHours();
+        const dayOfWeek = now.getDay(); // 0 = 일요일
+
+        // 오전 6시 ~ 10시 사이 아침 리마인더 배너 활성화
+        const morningBanner = document.getElementById('morning-banner');
+        if (hour >= 6 && hour < 10) {
+          morningBanner.classList.remove('hidden');
+        } else {
+          morningBanner.classList.add('hidden');
+        }
+
+        // 일요일(0) 오후 5시(17시) 이후 주간 회고 추천 카드 활성화
+        const sundayCard = document.getElementById('sunday-reflection-card');
+        if (dayOfWeek === 0 && hour >= 17) {
+          sundayCard.classList.remove('hidden');
+        } else {
+          sundayCard.classList.add('hidden');
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // 5. UI 렌더링
+      // -----------------------------------------------------------------------
+      function renderSummary() {
+        const { done, total, rate } = getDayCompletion(state.todayKey);
+
+        document.getElementById('today-percent').textContent = `${rate}%`;
+        document.getElementById('today-count').textContent = `${done} / ${total} 완료`;
+        document.getElementById('today-progress-bar').style.width = `${rate}%`;
+        document.getElementById('streak-count').textContent = `${calculateStreak()}일째`;
+
+        const msgEl = document.getElementById('today-encouragement');
+        if (total === 0) {
+          msgEl.textContent = '우측 상단 [+ 루틴 추가] 버튼을 눌러 나만의 루틴을 만들어 보세요.';
+        } else if (rate === 0) {
+          msgEl.textContent = '바쁜 교직 생활 속 나를 지키는 작은 루틴부터 체크해 보세요.';
+        } else if (rate < 100) {
+          msgEl.textContent = `좋아요! 오늘 목표의 ${rate}%를 달성했어요. 남은 루틴도 차분히 채워볼까요?`;
+        } else {
+          msgEl.textContent = '오늘의 모든 루틴을 완료했어요! 선생님, 오늘 하루도 정말 수고 많으셨습니다. ✨';
+        }
+      }
+
+      function renderRoutineList() {
+        const listEl = document.getElementById('routine-list');
+        listEl.innerHTML = '';
+
+        const todayRecord = state.history[state.todayKey] || {};
+
+        if (state.routines.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'bg-white dark:bg-slate-900 rounded-3xl p-8 border border-dashed border-slate-300 dark:border-slate-700 text-center';
+          empty.innerHTML = `
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">등록된 루틴이 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">위의 '+ 루틴 추가' 버튼으로 새로운 루틴을 등록해 보세요.</p>
+          `;
+          listEl.appendChild(empty);
+          return;
+        }
+
+        state.routines.forEach((item, idx) => {
+          const isDone = Boolean(todayRecord[item.id]);
+
+          const card = document.createElement('div');
+          card.className = `flex items-center gap-3 p-4 rounded-3xl border transition-all duration-200 select-none ${
+            isDone
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/70'
+              : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 shadow-sm'
+          }`;
+
+          // 체크 영역 (터치 타겟 넉넉하게 확보)
+          const checkArea = document.createElement('button');
+          checkArea.type = 'button';
+          checkArea.setAttribute('aria-pressed', String(isDone));
+          checkArea.className = 'flex-1 flex items-center gap-3.5 text-left min-w-0 py-0.5 active:scale-[0.99] transition-transform';
+          checkArea.addEventListener('click', () => toggleRoutineCheck(item.id));
+
+          // 원형 체크박스
+          const circle = document.createElement('span');
+          circle.className = `flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${
+            isDone
+              ? 'bg-emerald-600 border-emerald-600 text-white'
+              : 'border-slate-300 dark:border-slate-600'
+          }`;
+          circle.innerHTML = isDone
+            ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>'
+            : '';
+
+          // 이모지 아이콘
+          const iconBox = document.createElement('span');
+          iconBox.className = `flex-shrink-0 w-11 h-11 rounded-2xl flex items-center justify-center text-2xl ${
+            isDone ? 'bg-white/80 dark:bg-slate-800/80 opacity-80' : 'bg-slate-100 dark:bg-slate-800'
+          }`;
+          iconBox.textContent = item.emoji || '📋';
+
+          // 루틴 제목 & 메모
+          const textBox = document.createElement('div');
+          textBox.className = 'flex-1 min-w-0';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = `text-sm sm:text-[15px] font-bold leading-snug ${
+            isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'
+          }`;
+          titleEl.textContent = item.title;
+
+          const memoEl = document.createElement('div');
+          memoEl.className = `text-xs mt-0.5 truncate ${
+            isDone ? 'text-slate-400/80 dark:text-slate-500/80' : 'text-slate-500 dark:text-slate-400'
+          }`;
+          memoEl.textContent = item.memo || '매일 꾸준히 실천하기';
+
+          textBox.appendChild(titleEl);
+          textBox.appendChild(memoEl);
+
+          checkArea.appendChild(circle);
+          checkArea.appendChild(iconBox);
+          checkArea.appendChild(textBox);
+          card.appendChild(checkArea);
+
+          // 우측 컨트롤: 순서 변경 모드일 때 위/아래 버튼, 일반 모드일 때 수정(연필) 버튼
+          if (state.reorderMode) {
+            const orderControls = document.createElement('div');
+            orderControls.className = 'flex flex-col gap-1 flex-shrink-0';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.disabled = idx === 0;
+            upBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 disabled:opacity-30';
+            upBtn.textContent = '▲';
+            upBtn.addEventListener('click', () => moveRoutine(idx, -1));
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.disabled = idx === state.routines.length - 1;
+            downBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 disabled:opacity-30';
+            downBtn.textContent = '▼';
+            downBtn.addEventListener('click', () => moveRoutine(idx, 1));
+
+            orderControls.appendChild(upBtn);
+            orderControls.appendChild(downBtn);
+            card.appendChild(orderControls);
+          } else {
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.ariaLabel = '루틴 수정';
+            editBtn.className = 'flex-shrink-0 p-2.5 rounded-2xl text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors';
+            editBtn.innerHTML = `
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+              </svg>
+            `;
+            editBtn.addEventListener('click', () => openRoutineModal(item));
+            card.appendChild(editBtn);
+          }
+
+          listEl.appendChild(card);
+        });
+      }
+
+      function renderWeeklyChart() {
+        const chartEl = document.getElementById('weekly-chart');
+        chartEl.innerHTML = '';
+
+        const avgRate = calculateWeeklyAverage();
+        document.getElementById('weekly-avg-percent').textContent = `${avgRate}%`;
+
+        const today = new Date();
+        for (let offset = 6; offset >= 0; offset--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - offset);
+          const key = getDateKey(d);
+          const isToday = offset === 0;
+          const { rate } = getDayCompletion(key);
+
+          const col = document.createElement('div');
+          col.className = 'flex flex-col items-center gap-1.5';
+
+          const dayText = document.createElement('span');
+          dayText.className = `text-[11px] font-bold ${
+            isToday ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+          }`;
+          dayText.textContent = isToday ? '오늘' : DAY_LABELS[d.getDay()];
+
+          const circle = document.createElement('div');
+          let colorClass = 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500';
+          if (rate === 100) {
+            colorClass = 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/25';
+          } else if (rate > 0) {
+            colorClass = 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300';
+          }
+
+          circle.className = `w-9 h-9 rounded-2xl flex items-center justify-center text-[11px] font-extrabold transition-all ${colorClass} ${
+            isToday ? 'ring-2 ring-emerald-500/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : ''
+          }`;
+          circle.textContent = rate === 100 ? '✓' : `${rate}%`;
+
+          const dateNum = document.createElement('span');
+          dateNum.className = 'text-[10px] text-slate-400 dark:text-slate-500';
+          dateNum.textContent = `${d.getDate()}일`;
+
+          col.appendChild(dayText);
+          col.appendChild(circle);
+          col.appendChild(dateNum);
+          chartEl.appendChild(col);
+        }
+      }
+
+      function renderAll() {
+        renderSummary();
+        renderRoutineList();
+        renderWeeklyChart();
+      }
+
+      // -----------------------------------------------------------------------
+      // 6. 루틴 체크, 순서 변경, 추가/수정/삭제 동작
+      // -----------------------------------------------------------------------
+      function toggleRoutineCheck(routineId) {
+        const beforeRate = getDayCompletion(state.todayKey).rate;
+        if (!state.history[state.todayKey]) {
+          state.history[state.todayKey] = {};
+        }
+        state.history[state.todayKey][routineId] = !state.history[state.todayKey][routineId];
+        saveStorage(KEYS.HISTORY, state.history);
+
+        renderAll();
+
+        const afterRate = getDayCompletion(state.todayKey).rate;
+        if (beforeRate < 100 && afterRate === 100) {
+          launchConfetti();
+          showToast('오늘의 루틴을 100% 달성했어요! 🎉', 'success');
+        }
+      }
+
+      function moveRoutine(index, direction) {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= state.routines.length) return;
+
+        const temp = state.routines[index];
+        state.routines[index] = state.routines[targetIndex];
+        state.routines[targetIndex] = temp;
+
+        saveStorage(KEYS.ROUTINES, state.routines);
+        renderRoutineList();
+      }
+
+      function renderEmojiSelector(selectedEmoji) {
+        const grid = document.getElementById('emoji-grid');
+        grid.innerHTML = '';
+        EMOJI_PRESETS.forEach((emoji) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = emoji === selectedEmoji;
+          btn.className = `h-10 rounded-xl text-xl flex items-center justify-center transition-all ${
+            active
+              ? 'bg-emerald-100 dark:bg-emerald-900/70 ring-2 ring-emerald-500 scale-105'
+              : 'bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700'
+          }`;
+          btn.textContent = emoji;
+          btn.addEventListener('click', () => {
+            document.getElementById('form-routine-emoji').value = emoji;
+            renderEmojiSelector(emoji);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function openRoutineModal(routine = null) {
+        const modal = document.getElementById('routine-modal');
+        const titleEl = document.getElementById('modal-title');
+        const idInput = document.getElementById('form-routine-id');
+        const emojiInput = document.getElementById('form-routine-emoji');
+        const nameInput = document.getElementById('form-routine-title');
+        const memoInput = document.getElementById('form-routine-memo');
+        const deleteSec = document.getElementById('delete-section');
+        const confirmDeleteBox = document.getElementById('confirm-delete-box');
+
+        confirmDeleteBox.classList.add('hidden');
+
+        if (routine) {
+          titleEl.textContent = '루틴 수정하기';
+          idInput.value = routine.id;
+          emojiInput.value = routine.emoji || '📋';
+          nameInput.value = routine.title || '';
+          memoInput.value = routine.memo || '';
+          deleteSec.classList.remove('hidden');
+        } else {
+          titleEl.textContent = '새 루틴 추가하기';
+          idInput.value = '';
+          emojiInput.value = '📋';
+          nameInput.value = '';
+          memoInput.value = '';
+          deleteSec.classList.add('hidden');
+        }
+
+        renderEmojiSelector(emojiInput.value);
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeRoutineModal() {
+        const modal = document.getElementById('routine-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // -----------------------------------------------------------------------
+      // 7. 일요일 저녁 '한 주 돌아보기' 주간 회고 모달 로직
+      // -----------------------------------------------------------------------
+      function openReflectionModal() {
+        const modal = document.getElementById('reflection-modal');
+        const { weekKey, weekLabel } = getWeekInfo(new Date());
+        const avgRate = calculateWeeklyAverage();
+
+        document.getElementById('reflection-week-label').textContent = weekLabel;
+        document.getElementById('reflection-week-rate').textContent = `7일 평균 ${avgRate}%`;
+        document.getElementById('reflection-archive-count').textContent = state.reflections.length;
+
+        // 이번 주에 이미 작성한 회고가 있으면 불러오기
+        const existing = state.reflections.find((r) => r.weekKey === weekKey);
+        document.getElementById('reflection-q1').value = existing ? existing.q1 : '';
+        document.getElementById('reflection-q2').value = existing ? existing.q2 : '';
+
+        switchReflectionTab('write');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeReflectionModal() {
+        const modal = document.getElementById('reflection-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function switchReflectionTab(tab) {
+        const writeBtn = document.getElementById('tab-write-reflection');
+        const historyBtn = document.getElementById('tab-history-reflection');
+        const formEl = document.getElementById('reflection-form');
+        const archiveEl = document.getElementById('reflection-archive-list');
+
+        if (tab === 'write') {
+          writeBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all';
+          historyBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all';
+          formEl.classList.remove('hidden');
+          archiveEl.classList.add('hidden');
+          archiveEl.classList.remove('flex');
+        } else {
+          historyBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all';
+          writeBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 transition-all';
+          formEl.classList.add('hidden');
+          archiveEl.classList.remove('hidden');
+          archiveEl.classList.add('flex');
+          renderReflectionArchive();
+        }
+      }
+
+      function renderReflectionArchive() {
+        const listEl = document.getElementById('reflection-archive-list');
+        listEl.innerHTML = '';
+
+        if (state.reflections.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-6 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/60">
+              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">아직 저장된 주간 회고가 없습니다.</p>
+              <p class="text-[11px] text-slate-400 mt-1">일요일 저녁마다 한 주의 마음을 차분히 기록해 보세요.</p>
+            </div>
+          `;
+          return;
+        }
+
+        state.reflections.forEach((item) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 flex flex-col gap-2';
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400">${escapeHtml(item.weekLabel)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">달성률 ${item.rate}%</span>
+            </div>
+            ${item.q1 ? `<div><div class="text-[11px] font-bold text-slate-400">뿌듯했던 순간</div><p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5 leading-relaxed">${escapeHtml(item.q1)}</p></div>` : ''}
+            ${item.q2 ? `<div><div class="text-[11px] font-bold text-slate-400">다음 주의 여유</div><p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5 leading-relaxed">${escapeHtml(item.q2)}</p></div>` : ''}
+          `;
+          listEl.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // -----------------------------------------------------------------------
+      // 8. 축하 컨페티 효과
+      // -----------------------------------------------------------------------
+      function launchConfetti() {
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        canvas.classList.remove('hidden');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#10b981', '#059669', '#f59e0b', '#6366f1', '#14b8a6'];
+        const particles = Array.from({ length: 65 }, () => ({
+          x: canvas.width * (0.2 + Math.random() * 0.6),
+          y: canvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 10,
+          vy: -Math.random() * 10 - 4,
+          size: Math.random() * 7 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10,
+          alpha: 1
+        }));
+
+        let frame = 0;
+        function step() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = 0;
+
+          particles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.35;
+            p.rot += p.vRot;
+            if (frame > 50) p.alpha -= 0.025;
+
+            if (p.alpha > 0 && p.y < canvas.height + 20) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.alpha);
+              ctx.translate(p.x, p.y);
+              ctx.rotate((p.rot * Math.PI) / 180);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+              ctx.restore();
+            }
+          });
+
+          frame++;
+          if (alive > 0 && frame < 130) {
+            requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            canvas.classList.add('hidden');
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      // -----------------------------------------------------------------------
+      // 9. 테마 및 이벤트 바인딩 초기화
+      // -----------------------------------------------------------------------
+      function initTheme() {
+        const saved = loadStorage(KEYS.THEME, null);
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const isDark = saved ? saved === 'dark' : prefersDark;
+        applyTheme(isDark);
+      }
+
+      function applyTheme(isDark) {
+        const root = document.documentElement;
+        const sun = document.getElementById('icon-sun');
+        const moon = document.getElementById('icon-moon');
+        if (isDark) {
+          root.classList.add('dark');
+          sun.classList.remove('hidden');
+          moon.classList.add('hidden');
+        } else {
+          root.classList.remove('dark');
+          sun.classList.add('hidden');
+          moon.classList.remove('hidden');
+        }
+        saveStorage(KEYS.THEME, isDark ? 'dark' : 'light');
+      }
+
+      function bindEvents() {
+        // 테마 토글
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          applyTheme(!document.documentElement.classList.contains('dark'));
+        });
+
+        // 아침 다짐 문구 변경
+        document.getElementById('btn-refresh-quote').addEventListener('click', () => {
+          state.quoteIndex = (state.quoteIndex + 1) % TEACHER_QUOTES.length;
+          document.getElementById('daily-quote').textContent = TEACHER_QUOTES[state.quoteIndex];
+        });
+
+        // 순서 변경 모드 토글
+        const reorderBtn = document.getElementById('btn-toggle-reorder');
+        reorderBtn.addEventListener('click', () => {
+          state.reorderMode = !state.reorderMode;
+          reorderBtn.textContent = state.reorderMode ? '순서 완료' : '순서 변경';
+          reorderBtn.className = state.reorderMode
+            ? 'text-[11px] font-bold px-2.5 py-1 rounded-xl bg-emerald-600 text-white transition-colors'
+            : 'text-[11px] font-semibold px-2.5 py-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors';
+          renderRoutineList();
+        });
+
+        // 루틴 추가 버튼
+        document.getElementById('btn-add-routine').addEventListener('click', () => openRoutineModal(null));
+
+        // 루틴 모달 닫기
+        document.getElementById('btn-close-routine-modal').addEventListener('click', closeRoutineModal);
+        document.getElementById('btn-cancel-routine-modal').addEventListener('click', closeRoutineModal);
+        document.getElementById('routine-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'routine-modal') closeRoutineModal();
+        });
+
+        // 루틴 저장 폼 제출
+        document.getElementById('routine-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('form-routine-id').value;
+          const emoji = document.getElementById('form-routine-emoji').value || '📋';
+          const title = document.getElementById('form-routine-title').value.trim();
+          const memo = document.getElementById('form-routine-memo').value.trim();
+
+          if (!title) {
+            showToast('루틴 이름을 입력해 주세요.', 'error');
+            return;
+          }
+
+          if (id) {
+            const idx = state.routines.findIndex((r) => r.id === id);
+            if (idx !== -1) {
+              state.routines[idx] = { ...state.routines[idx], emoji, title, memo };
+              showToast('루틴이 수정되었습니다.', 'success');
+            }
+          } else {
+            state.routines.push({
+              id: 'r_' + Date.now(),
+              emoji,
+              title,
+              memo
+            });
+            showToast('새 루틴이 추가되었습니다.', 'success');
+          }
+
+          saveStorage(KEYS.ROUTINES, state.routines);
+          closeRoutineModal();
+          renderAll();
+        });
+
+        // 루틴 삭제 흐름
+        document.getElementById('btn-ask-delete').addEventListener('click', () => {
+          document.getElementById('confirm-delete-box').classList.remove('hidden');
+        });
+        document.getElementById('btn-cancel-delete').addEventListener('click', () => {
+          document.getElementById('confirm-delete-box').classList.add('hidden');
+        });
+        document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+          const id = document.getElementById('form-routine-id').value;
+          state.routines = state.routines.filter((r) => r.id !== id);
+          saveStorage(KEYS.ROUTINES, state.routines);
+          closeRoutineModal();
+          renderAll();
+          showToast('루틴이 삭제되었습니다.');
+        });
+
+        // 주간 회고 모달 열기/닫기
+        document.getElementById('btn-open-reflection').addEventListener('click', openReflectionModal);
+        document.getElementById('btn-sunday-write').addEventListener('click', openReflectionModal);
+        document.getElementById('btn-close-reflection').addEventListener('click', closeReflectionModal);
+        document.getElementById('reflection-modal').addEventListener('click', (e) => {
+          if (e.target.id === 'reflection-modal') closeReflectionModal();
+        });
+
+        // 주간 회고 탭 전환
+        document.getElementById('tab-write-reflection').addEventListener('click', () => switchReflectionTab('write'));
+        document.getElementById('tab-history-reflection').addEventListener('click', () => switchReflectionTab('history'));
+
+        // 주간 회고 저장
+        document.getElementById('reflection-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const q1 = document.getElementById('reflection-q1').value.trim();
+          const q2 = document.getElementById('reflection-q2').value.trim();
+
+          if (!q1 && !q2) {
+            showToast('두 질문 중 하나 이상 간단히 기록해 주세요.', 'error');
+            return;
+          }
+
+          const { weekKey, weekLabel } = getWeekInfo(new Date());
+          const rate = calculateWeeklyAverage();
+
+          const entry = {
+            weekKey,
+            weekLabel,
+            rate,
+            q1,
+            q2,
+            updatedAt: new Date().toISOString()
+          };
+
+          const existingIdx = state.reflections.findIndex((r) => r.weekKey === weekKey);
+          if (existingIdx !== -1) {
+            state.reflections[existingIdx] = entry;
+          } else {
+            state.reflections.unshift(entry);
+          }
+
+          saveStorage(KEYS.REFLECTIONS, state.reflections);
+          document.getElementById('reflection-archive-count').textContent = state.reflections.length;
+          showToast('이번 주 회고가 소중히 저장되었습니다. 🌙', 'success');
+          switchReflectionTab('history');
+        });
+      }
+
+      // -----------------------------------------------------------------------
+      // 10. 앱 시작 (즉시 실행 및 DOMContentLoaded 모두 대응)
+      // -----------------------------------------------------------------------
+      function initApp() {
+        const now = new Date();
+        state.todayKey = getDateKey(now);
+        state.weekKey = getWeekInfo(now).weekKey;
+
+        document.getElementById('today-date').textContent = formatKoreanDate(now);
+
+        // 날짜 기반 초기 다짐 문구 선택
+        state.quoteIndex = now.getDate() % TEACHER_QUOTES.length;
+        document.getElementById('daily-quote').textContent = TEACHER_QUOTES[state.quoteIndex];
+
+        // 데이터 로드
+        const savedRoutines = loadStorage(KEYS.ROUTINES, null);
+        state.routines = Array.isArray(savedRoutines)
+          ? savedRoutines
+          : JSON.parse(JSON.stringify(DEFAULT_ROUTINES));
+
+        const savedHistory = loadStorage(KEYS.HISTORY, {});
+        state.history = (savedHistory && typeof savedHistory === 'object') ? savedHistory : {};
+
+        const savedReflections = loadStorage(KEYS.REFLECTIONS, []);
+        state.reflections = Array.isArray(savedReflections) ? savedReflections : [];
+
+        initTheme();
+        updateTimeContextBanners();
+        bindEvents();
+        renderAll();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
